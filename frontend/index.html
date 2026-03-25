@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UniFAAT Tech Shop</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <header>
+        <nav class="navbar">
+            <div class="container">
+                <div class="logo">
+                    <h1>🏪 UniFAAT Tech Shop</h1>
+                </div>
+                <ul class="nav-menu">
+                    <li><a href="index.html" class="active">Home</a></li>
+                    <li><a href="produtos.html">Produtos</a></li>
+                    <li><a href="carrinho.html">Carrinho</a></li>
+                </ul>
+            </div>
+        </nav>
+    </header>
+
+    <main>
+        <section class="hero">
+            <div class="container">
+                <h2>UniFAAT Tech Shop</h2>
+                <p>Projeto TF04 - Sistema de e-commerce com Nginx, load balancing e alta disponibilidade</p>
+                <a href="produtos.html" class="btn-primary">Explorar Catálogo</a>
+            </div>
+        </section>
+
+        <section class="features">
+            <div class="container">
+                <div class="feature-card">
+                    <div class="icon">⚡</div>
+                    <h3>Alta Disponibilidade</h3>
+                    <p>3 instâncias backend com failover automático</p>
+                </div>
+                <div class="feature-card">
+                    <div class="icon">🔄</div>
+                    <h3>Load Balancing</h3>
+                    <p>Distribuição inteligente com algoritmo least_conn</p>
+                </div>
+                <div class="feature-card">
+                    <div class="icon">🔒</div>
+                    <h3>Segurança SSL</h3>
+                    <p>Conexões HTTPS com certificados e rate limiting</p>
+                </div>
+                <div class="feature-card">
+                    <div class="icon">📊</div>
+                    <h3>Monitoramento</h3>
+                    <p>Logs detalhados e dashboard de status</p>
+                </div>
+            </div>
+        </section>
+
+        <section class="info">
+            <div class="container">
+                <h2>Arquitetura do Sistema</h2>
+                <div class="architecture">
+                    <div class="component">
+                        <strong>Cliente</strong>
+                        <p class="small">Navegador Web</p>
+                    </div>
+                    <div class="arrow">→</div>
+                    <div class="component">
+                        <strong>Nginx Load Balancer</strong>
+                        <p class="small">Port 443 (HTTPS)</p>
+                    </div>
+                    <div class="arrow">→</div>
+                    <div class="component">
+                        <strong>Backend Instances</strong>
+                        <p class="small">5001, 5002, 5003</p>
+                    </div>
+                </div>
+                
+                <div class="status-section">
+                    <h3>Status do Sistema</h3>
+                    <button onclick="checkStatus()" class="btn-secondary">Verificar Status</button>
+                    <div id="status-result" class="status-result"></div>
+                </div>
+            </div>
+        </section>
+
+        <section class="stats">
+            <div class="container">
+                <h2>Estatísticas</h2>
+                <div class="stat-cards">
+                    <div class="stat-card">
+                        <h4>Requisições Processadas</h4>
+                        <p class="stat-number" id="total-requests">-</p>
+                    </div>
+                    <div class="stat-card">
+                        <h4>Instância Ativa</h4>
+                        <p class="stat-number" id="current-instance">-</p>
+                    </div>
+                    <div class="stat-card">
+                        <h4>Tempo de Resposta</h4>
+                        <p class="stat-number" id="response-time">-</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <div class="container">
+            <p>&copy; 2026 UniFAAT Tech Shop - TF04 Nginx Avançado</p>
+            <p style="font-size: 0.9em; color: #888;">Sistema de e-commerce com Nginx load balancer | 3 instâncias backend | SSL/TLS</p>
+        </div>
+    </footer>
+
+    <script>
+        // Simular verificação de status
+        async function checkStatus() {
+            const resultDiv = document.getElementById('status-result');
+            try {
+                const startTime = performance.now();
+                const response = await fetch('/api/info');
+                const endTime = performance.now();
+                const data = await response.json();
+                
+                const responseTime = (endTime - startTime).toFixed(2);
+                document.getElementById('current-instance').textContent = `Instance ${data.instance_id}`;
+                document.getElementById('response-time').textContent = `${responseTime}ms`;
+                
+                resultDiv.innerHTML = `
+                    <div class="success">
+                        <strong>✓ Sistema Operacional</strong><br>
+                        Instância: Backend${data.instance_id}<br>
+                        Timestamp: ${new Date(data.timestamp).toLocaleTimeString()}<br>
+                        Tempo de Resposta: ${responseTime}ms
+                    </div>
+                `;
+            } catch (error) {
+                resultDiv.innerHTML = `
+                    <div class="error">
+                        <strong>✗ Erro ao verificar status</strong><br>
+                        ${error.message}
+                    </div>
+                `;
+            }
+        }
+
+        // Auto-load ao abrir página
+        window.addEventListener('load', () => {
+            checkStatus();
+        });
+
+        // Atualizar status a cada 5 segundos
+        setInterval(checkStatus, 5000);
+    </script>
+</body>
+</html>

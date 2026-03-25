@@ -1,0 +1,52 @@
+# .gitignore para TF04 Nginx
+
+# Diretórios de build/cache
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# Ambiente virtual
+venv/
+env/
+ENV/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Docker
+.docker/
+docker-compose.override.yml
+
+# Logs
+logs/
+*.log
+*.log.*
+
+# SSL (não commitar certificados privados!)
+nginx/ssl/*.key
+nginx/ssl/*.key.pem
+
+# Temp
+.tmp/
+tmp/
+*.tmp
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Variáveis de ambiente
+.env
+.env.local
+.env.*.local
+
+# Node modules (se usar frontend com Node)
+node_modules/
+package-lock.json
+yarn.lock

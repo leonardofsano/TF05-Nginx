@@ -1,0 +1,285 @@
+TF04 - NGINX AVANÇADO: PROXY REVERSO E LOAD BALANCER
+═════════════════════════════════════════════════════════════
+
+📦 ESTRUTURA DO PROJETO
+═════════════════════════════════════════════════════════════
+
+TF04/
+│
+├── 📋 README.md                    ← DOCUMENTAÇÃO PRINCIPAL (COMPLETE PRIMEIRO!)
+├── 🚀 QUICKSTART.md               ← Guia rápido de execução
+├── .gitignore                       ← Ignore SSL e logs
+│
+├── 📁 nginx/                        ← LOAD BALANCER
+│   ├── nginx.conf                  ← Config principal (workers, gzip, timeouts)
+│   ├── conf.d/
+│   │   └── load-balancer.conf     ← Load balancing, SSL, rate limiting
+│   ├── ssl/                        ← Certificados (gerados automaticamente)
+│   │   ├── cert.pem
+│   │   └── key.pem
+│   └── .htpasswd                   ← Autenticação admin
+│
+├── 📁 frontend/                     ← LOJA VIRTUAL ESTÁTICA
+│   ├── index.html                  ← Home com arquitetura
+│   ├── produtos.html               ← Catálogo com 6 produtos
+│   ├── carrinho.html               ← Demo + instruções de teste
+│   └── css/
+│       └── style.css               ← Toda estilização (responsivo)
+│
+├── 📁 backend/                      ← API PYTHON (3 INSTÂNCIAS)
+│   ├── app.py                      ← Flask com 6 endpoints
+│   ├── config.py                   ← Configurações
+│   ├── requirements.txt             ← Dependencies (Flask 2.3.0)
+│   ├── Dockerfile                  ← Build de cada instância
+│   └── Dockerfile.base             ← Template base
+│
+├── 📁 admin/                        ← DASHBOARD ADMINISTRATIVO
+│   ├── dashboard.html              ← 5 abas (dashboard, instances, status, logs, config)
+│   ├── css/
+│   │   └── admin.css               ← Estilos do painel
+│   └── Dockerfile                  ← Build
+│
+├── 📁 scripts/                      ← FERRAMENTAS
+│   ├── generate-ssl.sh            ← Gera certificados SSL self-signed
+│   ├── manage.sh                   ← Gerenciador (build, up, down, logs, test)
+│   ├── start.sh                    ← Inicialização automática completa
+│   └── validate.sh                 ← Valida integridade do projeto
+│
+├── 📁 docs/                         ← DOCUMENTAÇÃO TÉCNICA
+│   ├── nginx-config.md            ← 15 seções detalhadas do Nginx
+│   └── load-balancing.md          ← 15 cenários de teste de LB
+│
+├── docker-compose.yml              ← ORQUESTRAÇÃO (Nginx + 3 Backends)
+└── Dockerfile                       ← Build da imagem Nginx completa
+
+
+🎯 REQUISITOS ATENDIDOS
+═════════════════════════════════════════════════════════════
+
+✅ CONFIGURAÇÃO NGINX (1 ponto)
+   ├─ [✓] Load balancer least_conn
+   ├─ [✓] Health checks personalizados (30s)
+   ├─ [✓] Failover automático
+   ├─ [✓] Logs com upstream info (instância, status, tempo)
+   ├─ [✓] Rate limiting (10r/s geral, 30r/s API, 5r/s admin)
+   ├─ [✓] Gzip compression
+   ├─ [✓] SSL/TLS com certificado self-signed (365 dias)
+   └─ [✓] Virtual hosts (frontend, API, admin, status)
+
+✅ ALTA DISPONIBILIDADE (0,25 pontos)
+   ├─ [✓] 3 instâncias backend (5001, 5002, 5003)
+   ├─ [✓] Failover transparente
+   └─ [✓] Distribuição de carga visível
+
+✅ QUALIDADE TÉCNICA (0,25 pontos)
+   ├─ [✓] Configurações bem documentadas (README + docs)
+   ├─ [✓] Virtual hosts configurados
+   └─ [✓] Monitoramento (endpoint /status, logs, dashboard)
+
+
+🚀 COMEÇO RÁPIDO
+═════════════════════════════════════════════════════════════
+
+1. EDITAR README.md
+   Preencher:
+   - Seu nome completo
+   - Seu RA
+   - Data de entrega
+
+2. GERAR CERTIFICADOS SSL
+   bash scripts/generate-ssl.sh
+
+3. INICIAR SISTEMA
+   docker-compose up -d --build
+
+4. ACESSAR
+   https://localhost           (Frontend)
+   https://localhost/api/info  (API)
+   https://localhost/admin     (Admin: admin/admin)
+
+
+🧪 TESTES OBRIGATÓRIOS
+═════════════════════════════════════════════════════════════
+
+Teste 1: Load Balancing
+┌─────────────────────────────────────────────────────────┐
+│ for i in {1..6}; do                                     │
+│   curl -s https://localhost/api/info -k | grep instance │
+│ done                                                    │
+│                                                         │
+│ Esperado: Ver alternância entre Backend 1, 2, 3        │
+└─────────────────────────────────────────────────────────┘
+
+Teste 2: Failover Automático
+┌─────────────────────────────────────────────────────────┐
+│ docker stop tf05-backend1                               │
+│ for i in {1..5}; do                                     │
+│   curl -s https://localhost/api/info -k | grep instance │
+│ done                                                    │
+│                                                         │
+│ Esperado: Apenas Backend 2 e 3 respondem               │
+└─────────────────────────────────────────────────────────┘
+
+Teste 3: Health Check
+┌─────────────────────────────────────────────────────────┐
+│ curl -s https://localhost/health -k                     │
+│                                                         │
+│ Esperado: {"status": "healthy"}                         │
+└─────────────────────────────────────────────────────────┘
+
+Teste 4: Rate Limiting
+┌─────────────────────────────────────────────────────────┐
+│ for i in {1..100}; do                                   │
+│   curl -s https://localhost/api/info -k | head -1      │
+│ done | grep -c "429"                                    │
+│                                                         │
+│ Esperado: Alguns erros 429 (Too Many Requests)         │
+└─────────────────────────────────────────────────────────┘
+
+
+📊 ENDPOINTS
+═════════════════════════════════════════════════════════════
+
+Frontend
+  GET  https://localhost                    Loja virtual
+  GET  https://localhost/admin              Dashboard admin
+
+Backend API
+  GET  https://localhost/api/info           Info de qual instância
+  GET  https://localhost/api/health         Health check
+  GET  https://localhost/api/produtos       Lista de produtos
+  POST https://localhost/api/process        Simula processamento
+  GET  https://localhost/api/status         Status detalhado
+  GET  https://localhost/api/test-headers   Ver headers forwarded
+
+Admin/Monitoring
+  GET  https://localhost/nginx-status       Métricas Nginx
+  GET  https://localhost/health             Health system
+
+
+🔧 COMANDOS ÚTEIS
+═════════════════════════════════════════════════════════════
+
+# Iniciar
+docker-compose up -d --build
+
+# Parar
+docker-compose down
+
+# Logs Nginx
+docker-compose logs -f nginx
+
+# Logs Backend
+docker-compose logs -f backend1 backend2 backend3
+
+# Status
+docker-compose ps
+
+# Reiniciar um serviço
+docker-compose restart backend1
+
+# Limpar tudo
+docker-compose down -v && rm -rf logs/* nginx/ssl/*
+
+
+📋 CHECKLIST FINAL
+═════════════════════════════════════════════════════════════
+
+Antes de Submeter para o Professor:
+
+[ ] README.md preenchido (nome, RA, data)
+[ ] docker-compose up -d --build executa sem erros
+[ ] https://localhost abre (aceitar certificado SSL)
+[ ] https://localhost/api/info retorna instance_id
+[ ] https://localhost/admin abre (user: admin, pass: admin)
+[ ] Teste de load balancing: 6 requisições de IDs variados
+[ ] Teste de failover: docker stop backend1, requisições continuam
+[ ] Teste de rate limiting: 100 requisições rápidas geram alguns 429
+[ ] Logs mostram upstream info (docker-compose logs nginx)
+[ ] Health checks rodando (docker-compose logs nginx | grep "health")
+[ ] Git commit com histórico
+
+
+📚 DOCUMENTAÇÃO DISPONÍVEL
+═════════════════════════════════════════════════════════════
+
+README.md
+  • Arquitetura do sistema
+  • Como executar
+  • Endpoints da API
+  • Testes de load balancing
+  • Troubleshooting
+
+QUICKSTART.md
+  • Iniciar em 3 passos
+  • URLs principais
+  • Testes essenciais
+  • Comandos úteis
+
+docs/nginx-config.md
+  • Configuração upstream
+  • Health checks detalhado
+  • Rate limiting
+  • SSL/TLS
+  • Proxy headers
+  • Timeouts
+  • Gzip compression
+  • Log format customizado
+  • Estratégias de LB
+  • Failover e redundância
+  • Security headers
+  • Performance tuning
+  • Monitoramento
+
+docs/load-balancing.md
+  • Explicação de cada algoritmo
+  • Nosso setup (least_conn)
+  • 5 testes práticos
+  • Performance tuning
+  • Troubleshooting
+  • Cenários reais
+
+
+⚠️ IMPORTANTE
+═════════════════════════════════════════════════════════════
+
+1. Certificado é self-signed (apenas desenvolvimento)
+   → Navegador mostrará aviso, isso é normal
+
+2. Autenticação admin é básica (apenas para demo)
+   → Em produção usar OAuth/JWT
+
+3. Backend simula diferentes cargas
+   → Backend1: 50% carga
+   → Backend2: 30% carga (menos sobrecarregado)
+   → Backend3: 70% carga
+
+4. Requisições são rápidas demais para ver distribuição perfeita
+   → Use test-failover para ver mais diferença
+
+
+🎉 PRONTO!
+═════════════════════════════════════════════════════════════
+
+Todas as 25+ implementações estão prontas:
+
+✓ Nginx load balancer configurado
+✓ 3 instâncias backend rodando
+✓ Frontend estático funcionando
+✓ Admin panel ativo
+✓ SSL/TLS habilitado
+✓ Rate limiting funcionando
+✓ Health checks automáticos
+✓ Failover transparente
+✓ Logs detalhados
+✓ Documentação completa
+
+Agora execute:
+  bash scripts/generate-ssl.sh
+  docker-compose up -d --build
+  
+E teste em: https://localhost
+
+═════════════════════════════════════════════════════════════
+TF04 - Análise e Desenvolvimento de Sistemas - UniFAAT
+═════════════════════════════════════════════════════════════

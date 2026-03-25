@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Carrinho - UniFAAT Tech Shop</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <header>
+        <nav class="navbar">
+            <div class="container">
+                <div class="logo">
+                    <h1>🏪 UniFAAT Tech Shop</h1>
+                </div>
+                <ul class="nav-menu">
+                    <li><a href="index.html">Home</a></li>
+                    <li><a href="produtos.html">Produtos</a></li>
+                    <li><a href="carrinho.html" class="active">Carrinho</a></li>
+                </ul>
+            </div>
+        </nav>
+    </header>
+
+    <main>
+        <section class="cart">
+            <div class="container">
+                <h2>🛒 Seu Carrinho</h2>
+                
+                <div class="instance-indicator">
+                    <span>🔄 Instância Ativa: <strong id="instance-id">-</strong></span>
+                </div>
+
+                <div class="cart-content">
+                    <!-- Listagem de Produtos no Carrinho -->
+                    <div id="cart-items-container" style="display:none;">
+                        <h3>Produtos no Carrinho</h3>
+                        <table class="cart-table" style="width: 100%; border-collapse: collapse; margin-bottom: 20px;">
+                            <thead>
+                                <tr style="background-color: #f0f0f0; border-bottom: 2px solid #ddd;">
+                                    <th style="padding: 10px; text-align: left;">Produto</th>
+                                    <th style="padding: 10px; text-align: center;">Qtd</th>
+                                    <th style="padding: 10px; text-align: right;">Preço Unit.</th>
+                                    <th style="padding: 10px; text-align: right;">Subtotal</th>
+                                    <th style="padding: 10px; text-align: center;">Ação</th>
+                                </tr>
+                            </thead>
+                            <tbody id="cart-items">
+                            </tbody>
+                        </table>
+                        
+                        <div style="text-align: right; padding: 15px; background-color: #f9f9f9; border-top: 2px solid #ddd;">
+                            <h3>Total: R$ <span id="total-price">0.00</span></h3>
+                        </div>
+                        
+                        <div style="margin-top: 20px; display: flex; gap: 10px;">
+                            <a href="produtos.html" class="btn-primary" style="padding: 10px 20px; text-decoration: none; display: inline-block;">← Continuar Comprando</a>
+                            <button onclick="clearCart()" class="btn-secondary" style="padding: 10px 20px; background-color: #ff6b6b; color: white; border: none; cursor: pointer; border-radius: 4px;">Limpar Carrinho</button>
+                        </div>
+                    </div>
+
+                    <!-- Carrinho Vazio -->
+                    <div id="empty-cart" style="text-align: center; padding: 40px;">
+                        <p style="font-size: 18px; color: #666; margin-bottom: 20px;">🛍️ Seu carrinho está vazio</p>
+                        <a href="produtos.html" class="btn-primary" style="padding: 10px 30px; text-decoration: none; display: inline-block;">Ir para Produtos</a>
+                    </div>
+
+                    <hr style="margin: 40px 0;">
+
+                    <!-- Demonstração de Load Balancing -->
+                    <div class="demo-info">
+                        <h3>📊 Informações do Load Balancing</h3>
+                        <p>Cada requisição é roteada para uma instância backend diferente usando o algoritmo <strong>least_conn</strong>.</p>
+                        
+                        <button onclick="loadCartStatus()" class="btn-primary" style="padding: 10px 20px; margin-top: 10px;">Verificar Status da Instância</button>
+                        <div id="status-result" style="margin-top: 15px;"></div>
+
+                        <h4 style="margin-top: 20px;">Recursos Implementados:</h4>
+                        <ul>
+                            <li>✓ Algoritmo least_conn para distribuição automática</li>
+                            <li>✓ Health checks automáticos a cada 30 segundos</li>
+                            <li>✓ Failover transparente entre instâncias</li>
+                            <li>✓ Rate limiting configurado</li>
+                            <li>✓ SSL/TLS ativado</li>
+                        </ul>
+
+                        <h4>Como Testar:</h4>
+                        <div class="test-instructions">
+                            <p><strong>1. Distribuição de carga:</strong></p>
+                            <code>for i in {1..6}; do curl -s https://localhost/api/info | grep instance_id; done</code>
+                            
+                            <p><strong>2. Simular falha:</strong></p>
+                            <code>docker stop tf05-backend1</code>
+                            
+                            <p><strong>3. Verificar failover:</strong></p>
+                            <code>curl https://localhost/api/info</code>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <div class="container">
+            <p>&copy; 2026 UniFAAT Tech Shop</p>
+        </div>
+    </footer>
+
+    <script>
+        function loadCart() {
+            const cart = JSON.parse(localStorage.getItem('cart')) || [];
+            const cartItemsContainer = document.getElementById('cart-items-container');
+            const emptyCart = document.getElementById('empty-cart');
+            const cartItemsBody = document.getElementById('cart-items');
+            
+            if (cart.length === 0) {
+                cartItemsContainer.style.display = 'none';
+                emptyCart.style.display = 'block';
+            } else {
+                cartItemsContainer.style.display = 'block';
+                emptyCart.style.display = 'none';
+                
+                cartItemsBody.innerHTML = '';
+                let total = 0;
+                
+                cart.forEach((item, index) => {
+                    const subtotal = item.price * item.quantity;
+                    total += subtotal;
+                    
+                    const row = document.createElement('tr');
+                    row.style.borderBottom = '1px solid #ddd';
+                    row.innerHTML = `
+                        <td style="padding: 10px;">${item.icon} ${item.name}</td>
+                        <td style="padding: 10px; text-align: center;">
+                            <input type="number" value="${item.quantity}" min="1" max="99" 
+                                   onchange="updateQuantity(${index}, this.value)" 
+                                   style="width: 50px; padding: 5px;">
+                        </td>
+                        <td style="padding: 10px; text-align: right;">R$ ${item.price.toFixed(2)}</td>
+                        <td style="padding: 10px; text-align: right;">R$ ${subtotal.toFixed(2)}</td>
+                        <td style="padding: 10px; text-align: center;">
+                            <button onclick="removeFromCart(${index})" style="background-color: #ff6b6b; color: white; border: none; padding: 5px 10px; cursor: pointer; border-radius: 3px;">Remover</button>
+                        </td>
+                    `;
+                    cartItemsBody.appendChild(row);
+                });
+                
+                document.getElementById('total-price').textContent = total.toFixed(2);
+            }
+            loadCartStatus();
+        }
+
+        function removeFromCart(index) {
+            let cart = JSON.parse(localStorage.getItem('cart')) || [];
+            const removed = cart.splice(index, 1)[0];
+            localStorage.setItem('cart', JSON.stringify(cart));
+            alert(`✓ ${removed.name} removido do carrinho!`);
+            loadCart();
+        }
+
+        function updateQuantity(index, quantity) {
+            let cart = JSON.parse(localStorage.getItem('cart')) || [];
+            if (quantity > 0) {
+                cart[index].quantity = parseInt(quantity);
+                localStorage.setItem('cart', JSON.stringify(cart));
+                loadCart();
+            }
+        }
+
+        function clearCart() {
+            if (confirm('Tem certeza que deseja limpar o carrinho?')) {
+                localStorage.removeItem('cart');
+                loadCart();
+            }
+        }
+
+        async function loadCartStatus() {
+            try {
+                const response = await fetch('/api/info');
+                const data = await response.json();
+                
+                document.getElementById('instance-id').textContent = `Backend${data.instance_id}`;
+                
+                const resultDiv = document.getElementById('status-result');
+                resultDiv.innerHTML = `
+                    <div style="background-color: #e8f5e9; padding: 10px; border-radius: 4px; border-left: 4px solid #4caf50;">
+                        <strong>✓ Sistema respondendo:</strong> Backend${data.instance_id} | ${new Date(data.timestamp).toLocaleTimeString()}
+                    </div>
+                `;
+            } catch (error) {
+                document.getElementById('status-result').innerHTML = `
+                    <div style="background-color: #ffebee; padding: 10px; border-radius: 4px; border-left: 4px solid #f44336;">
+                        <strong>✗ Erro:</strong> ${error.message}
+                    </div>
+                `;
+            }
+        }
+
+        window.addEventListener('load', loadCart);
+    </script>
+</body>
+</html>
